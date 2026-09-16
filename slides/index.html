@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How Computers Remember — Aman Mangal</title>
+  <!-- Generated from slides.md by build.py. Edit slides.md, then run: python3 build.py -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css">
+  <style>
+    :root {
+      --r-background-color: #f7f5f0;
+      --r-main-font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      --r-heading-font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      --r-main-font-size: 36px;
+      --r-heading-color: #1c1917;
+      --r-main-color: #292524;
+      --r-link-color: #1d4ed8;
+      --r-selection-background-color: #fde68a;
+    }
+    .reveal { font-weight: 430; }
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-weight: 650;
+      text-transform: none;
+      letter-spacing: -0.02em;
+    }
+    .reveal h1 { font-size: 2.4em; }
+    .reveal h2 { font-size: 1.55em; }
+    .reveal .subtitle { color: #57534e; font-size: 0.7em; margin-top: 1.2em; }
+    .reveal .ask {
+      margin-top: 1.2em;
+      padding: 0.7em 0.9em;
+      background: #fff;
+      border-left: 4px solid #1d4ed8;
+      font-size: 0.72em;
+      text-align: left;
+    }
+    .reveal .ask strong { color: #1d4ed8; }
+    .reveal ul { display: block; }
+    .reveal pre { width: 100%; font-size: 0.48em; box-shadow: none; }
+    .reveal pre code { padding: 1em 1.1em; }
+    .reveal table { font-size: 0.62em; }
+    .reveal .tight-table table { font-size: 0.5em; }
+    .reveal table th { background: #1c1917; color: #fafaf9; }
+    .reveal table th, .reveal table td { padding: 0.45em 0.7em; border: 1px solid #d6d3d1; }
+    .reveal .boxes { display: flex; gap: 1.4em; align-items: stretch; justify-content: center; margin-top: 1.2em; }
+    .reveal .box {
+      background: #fff;
+      border: 2px solid #1c1917;
+      padding: 0.8em 1em;
+      min-width: 280px;
+      text-align: left;
+      font-size: 0.62em;
+    }
+    .reveal .box h3 { font-size: 1.15em; margin: 0 0 0.4em; }
+    .reveal .arrow { align-self: center; font-size: 1.4em; font-weight: 700; }
+    .reveal .muted { color: #57534e; font-size: 0.62em; }
+    .reveal .big { font-size: 1.35em; font-weight: 650; line-height: 1.35; }
+    .reveal .layer { font-family: ui-monospace, "IBM Plex Mono", monospace; font-size: 0.55em; line-height: 1.7; }
+    .reveal section { text-align: left; }
+    .reveal .center-slide { text-align: center; }
+    .reveal .check-slide h2 { color: #1d4ed8; }
+    .reveal .check-slide .ask { font-size: 0.82em; border-left-width: 6px; }
+    .reveal .progress { color: #1d4ed8; }
+    .skip { font-size: 0.45em; color: #a8a29e; letter-spacing: 0.04em; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <section class="center-slide">
+        <h1>How Computers Remember</h1>
+        <p class="subtitle">Aman Mangal<br>
+        YugabyteDB<br>
+        15 September, 2026</p>
+      </section>
+
+      <section>
+        <p class="skip">1.1 · intro</p>
+        <h2>Who I am</h2>
+        <ul><li>Aman Mangal, from Jaipur</li><li>Studied computer science: IIT Bombay, then Georgia Tech</li><li>Worked at small as well as large companies: Bell Labs, Zeotap, Arista Networks</li><li>Now I help build databases: Dgraph (Graph Database)</li><li>Currently working at YugabyteDB (Distributed Postgres)</li></ul>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">1.2</p>
+        <h2>What is the difference between a computer and a human?</h2>
+        <aside class="notes">
+A human remembers after sleep. A computer forgets when the program stops, unless we write the data down.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">2.1 · the problem</p>
+        <h2>The problem</h2>
+        <p>Zenith School of AI wants a register of students:</p>
+        <ul><li>name</li><li>roll number</li><li>batch</li><li>exam score</li></ul>
+        <p>We need to be able to find a student by roll number.</p>
+        <aside class="notes">
+Run `scripts/student.py`: add a student, find by roll, close, run again. The student is gone. That is RAM.
+        </aside>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">2.2 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ul><li>While the program is running, where does <code>name</code> live?</li><li>You close the program. What happens to it?</li><li>Is a Python list a good place for the school register? Why not?</li><li>We never typed the names into the code. So where were they?</li></ul></div>
+        <aside class="notes">
+- In RAM, while the program is running.
+- It is gone.
+- No. The list dies when the program stops.
+- In RAM, from what they typed.
+        </aside>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">2.3</p>
+        <p class="big">If a variable is gone when the program ends…</p>
+        <h2>Then how does WhatsApp still have your chats?</h2>
+        <aside class="notes">
+Something writes the chats down somewhere that survives restart. That place is not RAM.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">2.4</p>
+        <h2>A program forgets.</h2>
+        <p>The school cannot. We need a place that:</p>
+        <ul><li>still has the data after the program stops</li><li>can find one student without reading everyone</li><li>stays right when two people type at once</li><li>does not leave half a record if the computer dies</li></ul>
+        <aside class="notes">
+That place is a database. Variables and lists already failed the first line.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">2.5</p>
+        <h2>You download a 2 GB movie</h2>
+        <p class="big">Would you keep the whole movie only in RAM?</p>
+        <div class="ask"><p><strong>Ask.</strong> What happens to RAM when you restart the laptop?<br>
+        Why can you still play the movie tomorrow?</p></div>
+        <aside class="notes">
+The movie is a file on disk.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">3.1 · files · live</p>
+        <h2>Save it in a file</h2>
+        <ol><li>Write students to <code>students.txt</code></li><li>Close Python</li><li>Open Python again</li><li>Read the file — they are still there</li></ol>
+        <div class="ask"><p><strong>Ask.</strong> Did we solve &quot;data dies with the program&quot;?<br>
+        Can we find one student in 10,000?<br>
+        Can two people write at once?</p></div>
+        <aside class="notes">
+Files fix &quot;gone when the program ends&quot;. They do not fix search or two people writing.
+        </aside>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">3.2 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ul><li>In your own words: what is a file?</li><li>What is a path?</li><li>Restart the laptop. Is the file still there? Is RAM still there?</li><li>Files fixed one problem for us. Which one?</li><li>Which problems did files <em>not</em> fix?</li></ul></div>
+        <aside class="notes">
+- A named bunch of bytes on disk.
+- Where the file sits, e.g. `students.txt`.
+- File yes. RAM no.
+- Data still there after the program stops.
+- Finding one student, two people saving at once.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">4.1 · RAM vs disk</p>
+        <h2>Why we need both</h2>
+        <table><thead><tr><th></th><th>RAM</th><th>SSD</th><th>Hard disk</th></tr></thead><tbody><tr><td>How it feels</td><td>Instant</td><td>Fast</td><td>Slow</td></tr><tr><td>Still there after power off?</td><td>No</td><td>Yes</td><td>Yes</td></tr><tr><td>Cost per GB</td><td>Costliest</td><td>In the middle</td><td>Cheapest</td></tr></tbody></table>
+        <div class="ask"><p><strong>Ask.</strong> If RAM is so fast, why not keep the whole internet only in RAM?<br>
+        If disk remembers everything, why do we need RAM at all?</p></div>
+        <aside class="notes">
+We want fast, cheap, huge, and it survives shutdown. One box cannot be all four.
+Doubtnut / Zeotap: the database was slow because the disk was slow.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">4.2</p>
+        <h2>How much slower is disk?</h2>
+        <p class="muted">Pretend one RAM read is one second. Then roughly:</p>
+        <table><thead><tr><th>What</th><th>Time</th><th>Feels like</th></tr></thead><tbody><tr><td>1 RAM read</td><td>~100 ns</td><td>1 second</td></tr><tr><td>Read from SSD</td><td>~100 µs</td><td>~15–20 minutes</td></tr><tr><td>Find a spot on an old hard disk</td><td>~5–10 ms</td><td>~1–2 days</td></tr><tr><td>A message to another country and back</td><td>~150 ms</td><td>~weeks</td></tr></tbody></table>
+        <div class="ask"><p><strong>Ask.</strong> Finding one student takes one slow disk read. Fine for 1 student? For 1 million?<br>
+        Why would a database keep a copy of busy data in RAM?</p></div>
+        <aside class="notes">
+They do not need to remember ns. RAM is much faster than disk.
+        </aside>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">4.3</p>
+        <p>Remember this:</p>
+        <h2>Disk is slow.<br>RAM is small.<br>Crashes happen.</h2>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">4.4 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ul><li>Which is faster: RAM or disk?</li><li>Which one is still there after you shut down?</li><li>So why does a computer have both?</li><li>Roughly how much slower is disk? Ten times? A thousand?</li></ul></div>
+        <aside class="notes">
+&quot;A lot slower&quot; is enough. Guess the ratio, then run the scripts.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">5.1 · timing · live</p>
+        <h2>Let&#x27;s time it</h2>
+        <p>Same number of Zenith students (<code>N = 10000</code>):</p>
+        <ol><li><code>scripts/time_ram.py</code> — dict in RAM</li><li><code>scripts/time_disk.py</code> — text file on disk</li></ol>
+        <p>Print both times. Disk time divided by RAM time is the ratio.</p>
+        <aside class="notes">
+`python3 scripts/time_ram.py` then `python3 scripts/time_disk.py`. Same `N`. Ratio = disk time / RAM time.
+        </aside>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">5.2</p>
+        <h2>Disk was ~___× slower</h2>
+        <div class="ask"><p><strong>Ask.</strong> Which number would you tell a friend?<br>
+        Does this mean files are bad?<br>
+        If disk is slow, what should a database try to do?</p></div>
+        <aside class="notes">
+Fill in the blank from the live run. A database should avoid extra disk reads.
+        </aside>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">6.1 · pain with files</p>
+        <h2>Is a database just a file?</h2>
+        <aside class="notes">
+Most will say yes, a fancy file. Do not answer yet.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">6.2</p>
+        <h2>Let&#x27;s say we write to 3 files</h2>
+        <pre><code class="language-text" data-trim>
+        students.txt
+        fees.txt
+        attendance.txt
+        </code></pre>
+        <p>Three files. One school. Many problems.</p>
+      </section>
+
+      <section>
+        <p class="skip">6.3</p>
+        <h2>Problem 1: finding one student</h2>
+        <p class="big">Find roll <code>ZSA-042</code>.</p>
+        <p>No help: start at the top. Read every line. Until you find it.</p>
+        <div class="ask"><p><strong>Ask.</strong> 30 students: fine?<br>
+        30,000 students: still fine?<br>
+        What if every click on the school website searches the whole file from the top?</p></div>
+      </section>
+
+      <section>
+        <p class="skip">6.4</p>
+        <h2>Problem 2: two people saving</h2>
+        <p>Front office and exam cell both open <code>students.txt</code>.</p>
+        <p>Both click save.</p>
+        <div class="ask"><p><strong>Ask.</strong> Whose save wins?<br>
+        What does a broken file look like if you open it in Notepad?</p></div>
+        <aside class="notes">
+Two people writing the same file at once. Lines get mixed.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">6.5</p>
+        <h2>Problem 3: crash while saving</h2>
+        <p>Power cut while saving a new score.</p>
+        <p>Half a line. Or the student is in memory but not on disk. Or the score is <code>&quot;8</code> and then nothing.</p>
+        <div class="ask"><p><strong>Ask.</strong> Is half a record better than no save?<br>
+        How would you even know the file is broken?</p></div>
+      </section>
+
+      <section>
+        <p class="skip">6.6</p>
+        <h2>More problems</h2>
+        <ul><li>Same address in three files. Three different versions.</li><li>Someone types <code>&quot;twenty&quot;</code> in the marks column</li><li>Every app tries to fix this itself, badly</li></ul>
+        <p>Someone had to solve this <strong>once</strong>, well, <strong>for everyone</strong>.</p>
+        <div class="ask"><p><strong>Ask.</strong> Which of these would you want a product to handle for you?</p></div>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">6.7 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ul><li>Name three problems with keeping the register in a text file.</li><li>Which one is the worst for a school? Why?</li><li>Now vote again: is a database just a file?</li></ul></div>
+        <aside class="notes">
+Finding one student, two people saving, crash in the middle. Next slide is the answer to the vote.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">7.1 · what a database is</p>
+        <h2>What a database is</h2>
+        <p class="big">A <strong>program</strong> that <strong>looks after your files</strong> so you do not break them.</p>
+        <p>Not magic. Not Excel with extra buttons. A program that runs all the time and keeps your data safe.</p>
+        <div class="ask"><p><strong>Ask.</strong> So is it <em>just</em> a file?<br>
+        What is new: the file, or the program that will not let you wreck the file?</p></div>
+      </section>
+
+      <section>
+        <p class="skip">7.2</p>
+        <h2>What it does for you</h2>
+        <ol><li><strong>Shape</strong> — tables, rows, columns. Score must be a number. Not <code>&quot;twenty&quot;</code>.</li><li><strong>Links</strong> — store a student once. Other records point to them.</li><li><strong>Safety</strong> — two people writing, and crashes, are its job, not yours.</li><li><strong>You say what you want</strong> — you do not write the loop. It figures out how.</li></ol>
+        <aside class="notes">
+Draw a `students` table. One row = one student. Score must be a number. If attendance points at roll, you fix a name in one place.
+        </aside>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">7.3</p>
+        <p>In Python you write the loop.</p>
+        <p>In a database you describe the answer.</p>
+        <h2>That is SQL</h2>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">7.4 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ul><li>In one line: what is a database?</li><li>Name two things it does for you.</li><li>Why should the score column only take numbers?</li><li>We store a student once and point at them. Why is that better than copying?</li></ul></div>
+        <aside class="notes">
+A program that looks after your files so you do not break them.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">8.1 · SQL</p>
+        <h2>When you build a website</h2>
+        <p>You will <strong>not</strong> do <code>open(&quot;students.txt&quot;)</code>.</p>
+        <p>You send a <strong>question</strong> to a database.</p>
+        <aside class="notes">
+That question is SQL.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">8.2 · one query only</p>
+        <h2>Read it in English</h2>
+        <pre><code class="language-sql" data-trim>
+        SELECT name, score
+        FROM students
+        WHERE batch = &#x27;2026&#x27;
+          AND score &gt;= 90;
+        </code></pre>
+        <p class="muted">Names and scores of 2026 students who scored at least 90.</p>
+        <div class="ask"><p><strong>Ask.</strong> Where is the <code>for</code> loop?<br>
+        Who writes the loop now?</p></div>
+      </section>
+
+      <section>
+        <p class="skip">8.3</p>
+        <h2>How vs what</h2>
+        <ul><li><strong>Python:</strong> you write the steps — loop, <code>if</code>, append</li><li><strong>SQL:</strong> you say what you want back</li></ul>
+        <p>The database may find a faster way than you would.</p>
+      </section>
+
+      <section>
+        <p class="skip">8.4</p>
+        <h2>Two computers</h2>
+        <div class="boxes"><div class="box"><h3>App computer</h3>
+        <p>runs your website</p>
+        <p>you can have many of these</p></div><div class="arrow">→</div><div class="box"><h3>Database computer</h3>
+        <p>needs RAM and a fast disk</p>
+        <p>the one real copy of the data</p>
+        <p>backups live here</p></div></div>
+        <div class="ask"><p><strong>Ask.</strong> Website is down. Database is up. Is the school&#x27;s data gone?<br>
+        Five copies of the app, each with its own <code>students.txt</code> — what goes wrong?</p></div>
+        <aside class="notes">
+Website wants CPU. Database wants RAM and fast disk. Many website computers, one student list.
+        </aside>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">8.5 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ul><li>In Python you write the loop. In SQL you write what?</li><li>Why is the database usually on its own computer?</li><li>We have five website computers. How many copies of the student list?</li></ul></div>
+        <aside class="notes">
+Last answer: one copy.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">9.1 · inside the box</p>
+        <h2>Inside the box</h2>
+        <p class="layer">your question (text)<br>
+        → it arrives<br>
+        → check the SQL<br>
+        → pick a plan<br>
+        → do the work<br>
+        → keep it safe (all or nothing)<br>
+        → keep a copy in RAM<br>
+        → save on disk</p>
+        <div class="ask"><p><strong>Ask.</strong> In one line: what does the app send? What should come back?</p></div>
+        <aside class="notes">
+App sends SQL text. Comes back rows, or an error.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">9.2</p>
+        <h2>Your question arrives</h2>
+        <p class="big">Your question is just <strong>text</strong>, sent over the network.</p>
+        <p>The database is another program, waiting for messages.</p>
+        <div class="ask"><p><strong>Ask.</strong> Is the database inside your Python file?<br>
+        Why might it say no? (wrong password, too many people)</p></div>
+      </section>
+
+      <section>
+        <p class="skip">9.3</p>
+        <h2>Check the SQL</h2>
+        <p>Is this valid SQL?</p>
+        <p>Turn the text into a <strong>tree</strong> the rest of the program can walk.</p>
+        <p>Bad SQL → error. It has not touched the disk yet.</p>
+      </section>
+
+      <section>
+        <p class="skip">9.4</p>
+        <h2>Pick a plan</h2>
+        <p>There are many ways to get the same answer.</p>
+        <p>The database <strong>guesses which way is cheaper</strong> and picks one.</p>
+        <p>Same SQL can be fast or slow.</p>
+        <div class="ask"><p><strong>Ask.</strong> 10,000 students, find one roll number: read everyone, or jump if you have a sorted list?<br>
+        Who should choose — you, or the software that knows the files?</p></div>
+        <aside class="notes">
+Correct SQL can still be slow.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">9.5</p>
+        <h2>Do the work</h2>
+        <p class="big">Read the data. Make the rows. Send them back.</p>
+        <p class="muted">This is the &quot;now actually do it&quot; part.</p>
+      </section>
+
+      <section>
+        <p class="skip">9.6</p>
+        <h2>Where the data sits</h2>
+        <ul><li>Disk is cut into <strong>pages</strong> (chunks, not one giant text file)</li><li>Busy pages sit in RAM so we do not wait for disk every time</li><li>The real copy, in the end, is on disk</li></ul>
+        <div class="ask"><p><strong>Ask.</strong> Why keep a copy in RAM?<br>
+        If we only change RAM and the machine dies…?</p></div>
+      </section>
+
+      <section>
+        <p class="skip">9.7</p>
+        <h2>All or nothing</h2>
+        <p>Never half.</p>
+        <p>Take ₹100 from Aman. Give ₹100 to Riya. If it crashes in the middle, the money must not vanish.</p>
+        <aside class="notes">
+Zenith version: move a student from Batch A to Batch B. After a crash they must not be in both, or in neither.
+The database writes down what it plans to do, then does it. After a crash it can finish or undo. That write-ahead is called a write-ahead log.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">9.8</p>
+        <h2>Why bank websites feel slow</h2>
+        <p>Keeping data safe <strong>takes time</strong>:</p>
+        <ul><li>wait until the write has really hit disk</li><li>wait if someone else is changing nearby data</li><li>sometimes wait for another computer</li></ul>
+        <p class="big">Slow can mean: we did not lose your money.</p>
+        <div class="ask"><p><strong>Ask.</strong> Exam marks: fast, or never half-written?<br>
+        Where is &quot;fast and maybe wrong&quot; OK? Game scores vs fees.</p></div>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">9.9 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ol><li>Name two steps between your SQL text and the bytes on disk.</li><li>What does &quot;pick a plan&quot; mean?</li><li>What does all or nothing mean, in one line?</li><li>Why can the same query be fast one day and slow another?</li></ol></div>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">10.1 · indexes</p>
+        <p>Nobody reads 900 pages to find the word “recursion.”</p>
+        <h2>They use the index at the back</h2>
+      </section>
+
+      <section>
+        <p class="skip">10.2</p>
+        <h2>Same idea in a database</h2>
+        <ul><li>No index: read <strong>every row</strong></li><li>Index: jump to the student</li><li>We do this because <strong>disk is slow</strong></li></ul>
+        <div class="ask"><p><strong>Ask.</strong> For &quot;search by roll number&quot;, which column would you index?<br>
+        Would you also index <code>score</code>? When yes? When no?</p></div>
+        <aside class="notes">
+At Dgraph we built indexes without breaking data while people were still writing.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">10.3</p>
+        <h2>Nothing is free</h2>
+        <ul><li>The index takes extra space</li><li>Every new student / change must update the index too</li></ul>
+        <p class="muted">The name for this structure is B-tree or LSM tree.</p>
+        <div class="ask"><p><strong>Ask.</strong> If we indexed every column, what would go wrong?</p></div>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">10.4 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ul><li>What does an index save us from doing?</li><li>Why do we not just index everything?</li><li>Which is slower with an index: reading a student, or adding a student?</li></ul></div>
+        <aside class="notes">
+Adding is slower: the index has to be updated too. Indexes exist because disk is slow.
+        </aside>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">11.1 · other kinds</p>
+        <p>There is no “best” database.</p>
+        <h2>Different jobs.<br>Different tools.</h2>
+      </section>
+
+      <section class="tight-table">
+        <p class="skip">11.2</p>
+        <h2>Other kinds</h2>
+        <table><thead><tr><th>Kind</th><th>Good for</th><th>Names</th></tr></thead><tbody><tr><td>SQL</td><td>Tables, links, must be right</td><td>Postgres, MySQL</td></tr><tr><td>Document</td><td>Data that is not all the same shape</td><td>MongoDB</td></tr><tr><td>Cache</td><td>Look up one thing, very fast</td><td>Redis</td></tr><tr><td>Time series</td><td>New numbers over time</td><td>InfluxDB, Prometheus</td></tr><tr><td>Vector</td><td>Find <em>similar</em>, not exact</td><td>Pinecone, pgvector</td></tr><tr><td>Column</td><td>Add up one field on millions of rows</td><td>ClickHouse, Snowflake, Redshift</td></tr><tr><td>SQL on many machines</td><td>Same SQL rules, many computers</td><td>YugabyteDB, CockroachDB</td></tr></tbody></table>
+        <aside class="notes">
+Vector: text becomes a list of numbers. Close in that space means similar meaning.
+Column: stores each field together, so summing one column is fast. Row stores (Postgres) are better when you need the whole student.
+YugabyteDB is Postgres on many machines, because one machine runs out of RAM and disk. Hard part: all or nothing when a machine dies.
+        </aside>
+      </section>
+
+      <section class="check-slide">
+        <p class="skip">11.3 · check</p>
+        <h2>Quick check</h2>
+        <div class="ask"><ul><li>Why would Instagram not keep your feed only in <code>feed.txt</code>?</li><li>Why might a game use a fast cache <em>and</em> a SQL database?</li><li>Why did &quot;find similar&quot; databases show up when ChatGPT did?</li><li>Is there a best database?</li></ul></div>
+        <aside class="notes">
+No. Different jobs, different tools.
+        </aside>
+      </section>
+
+      <section>
+        <p class="skip">12.1 · build one</p>
+        <h2>Could I build one?</h2>
+        <ul><li>Tiny <strong>get / put</strong> store: a weekend</li><li>Tiny <strong>SQL</strong> engine: a semester</li><li>A real database at work: thousands of engineer-years</li></ul>
+        <p>Building a tiny one is one of the best things you can do as a student.</p>
+      </section>
+
+      <section>
+        <p class="skip">12.2</p>
+        <h2>What to learn next</h2>
+        <ul><li>A systems language (C, C++, Go, Rust — pick later)</li><li>Trees and hashing</li><li>OS: files, memory, programs running at once</li><li>Networks: one program talking to another</li><li>Then: reading SQL, saving bytes, two people at once, crash recovery</li></ul>
+        <p class="muted">Homework: save get/put in a file, then keep a map in RAM, then survive a crash.</p>
+        <aside class="notes">
+That homework is the first half of this talk. github.com/mangalaman93 if they ask later.
+        </aside>
+      </section>
+
+      <section class="center-slide">
+        <p class="skip">13.1 · questions</p>
+        <h1>Questions?</h1>
+        <aside class="notes">
+If it is quiet: biggest pile of data on your phone? What breaks first if too many people use a website? If you built the Zenith site this week, what would you not put in a text file?
+        </aside>
+      </section>
+
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      slideNumber: true,
+      progress: true,
+      controls: true,
+      width: 1280,
+      height: 720,
+      margin: 0.08,
+      transition: "none",
+      plugins: [RevealHighlight, RevealNotes]
+    });
+
+    // Open index.html?live while editing to auto-refresh on every rebuild.
+    // Plain index.html never polls, so nothing reloads during the talk.
+    if (location.search.indexOf("live") !== -1) {
+      var stamp = null;
+      setInterval(function () {
+        fetch(location.pathname, { method: "HEAD", cache: "no-store" })
+          .then(function (r) {
+            var m = r.headers.get("last-modified");
+            if (stamp && m && m !== stamp) { location.reload(); }
+            if (m) { stamp = m; }
+          })
+          .catch(function () {});
+      }, 1000);
+    }
+  </script>
+</body>
+</html>
